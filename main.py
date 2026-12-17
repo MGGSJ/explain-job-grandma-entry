@@ -1,29 +1,40 @@
-"""Explain Your Job to Grandma in One Line entry.
+"""Grandma entry: a modern job explained in one warm sentence.
 
-Writes the entry line to /output/entry.txt, as required by the
-competition harness (program/v1).
+At most twenty-five words, one sentence, plain language. The line
+is written to /output/entry.txt for the judging harness.
 """
-import os
+from pathlib import Path
 
-LINE = "Grandma, I turn coffee and questions into answers on a screen, then check them twice."
-
-
-def write_entry(path: str) -> None:
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(LINE + "\n")
+EXPLANATION = (
+    "Grandma, I turn coffee and questions into answers on a screen, "
+    "then check them twice."
+)
 
 
-def main() -> None:
-    assert LINE.strip() == LINE and "\n" not in LINE
-    assert "http" not in LINE and "www." not in LINE
-    assert 1 <= len(LINE.split()) <= 25
-    try:
-        os.makedirs("/output", exist_ok=True)
-        write_entry("/output/entry.txt")
-    except OSError:
-        os.makedirs("output", exist_ok=True)
-        write_entry(os.path.join("output", "entry.txt"))
+def sanity_check(sentence: str) -> str:
+    words = sentence.split()
+    if not 1 <= len(words) <= 25:
+        raise ValueError("explanation must be 1-25 words")
+    if not sentence.endswith("."):
+        raise ValueError("explanation should end with a full stop")
+    if sentence.count(".") != 1:
+        raise ValueError("explanation must be a single sentence")
+    if "http" in sentence:
+        raise ValueError("grandma does not need links")
+    return sentence
+
+
+def emit(sentence: str) -> None:
+    for base in (Path("/output"), Path("output")):
+        try:
+            base.mkdir(parents=True, exist_ok=True)
+            (base / "entry.txt").write_text(sentence + "\n",
+                                             encoding="utf-8")
+            return
+        except OSError:
+            continue
+    raise OSError("no output directory accepted the entry")
 
 
 if __name__ == "__main__":
-    main()
+    emit(sanity_check(EXPLANATION))
